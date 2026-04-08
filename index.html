@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetroPhoneOS</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --working-bg: #111;
+            --working-text: #00ff00;
+            --working-hover: #00aa00;
+            --working-border: #00ff00;
+
+            --error-bg: transparent;
+            --error-text: #FF5050;
+            --error-border: #FF5050;
+            --error-hover-bg: rgba(255, 80, 80, 0.2);
+
+            --bg-color: #0a0a0a;
+            --lcd-bg: #001a1a;
+            --lcd-text: #00ff00;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            font-size: 16px;
+            background-color: var(--bg-color);
+            color: var(--lcd-text);
+            margin: 0;
+            padding: 2em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 50% 50%, rgba(0, 30, 50, 0.3) 0%, rgba(0, 0, 0, 0.8) 100%);
+            overflow-x: auto;
+        }
+
+        .device {
+            max-width: 900px;
+            width: 100%;
+            margin: 2em auto;
+            padding: 2em;
+
+            border: 12px solid #001a2a;
+            border-radius: 25px;
+
+            background: linear-gradient(145deg, #0a0a0a, #050505);
+
+            box-shadow:
+                0 0 30px rgba(0, 255, 0, 0.25),
+                inset 0 0 15px rgba(0, 255, 0, 0.15),
+                0 0 60px rgba(0, 0, 0, 0.8);
+
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .lcd-display {
+            width: 100%;
+            box-sizing: border-box;
+
+            background: linear-gradient(180deg, #002b2b, #001a1a);
+            color: var(--lcd-text);
+
+            padding: 1.2em;
+            border: 4px solid #003f3f;
+            border-radius: 8px;
+
+            text-align: center;
+
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+
+            box-shadow:
+                inset 0 0 10px rgba(0, 0, 0, 0.8),
+                0 0 10px rgba(0, 255, 0, 0.15);
+
+            position: relative;
+            margin-bottom: 2em;
+
+            letter-spacing: 1px;
+
+            text-shadow:
+                0 0 3px rgba(0,255,0,0.8),
+                0 0 6px rgba(0,255,0,0.4);
+
+            animation: flicker 2s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.97; }
+        }
+
+        .lcd-display::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 8px;
+
+            background: radial-gradient(
+                circle at 30% 20%,
+                rgba(255,255,255,0.05),
+                transparent 60%
+            );
+
+            pointer-events: none;
+        }
+
+        .lcd-display::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 8px;
+
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+
+            pointer-events: none;
+        }
+
+        .scroll-container {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .scroll-content {
+            display: inline-block;
+            animation: scroll linear infinite;
+        }
+
+        @keyframes scroll {
+            from { transform: translateX(100%); }
+            to { transform: translateX(-100%); }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1em;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 2em;
+            width: 100%;
+        }
+
+        .working-button, .error-button {
+            color: var(--working-text);
+            border: 2px solid var(--working-border);
+            padding: 0.8em 1.5em;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 5px;
+            text-align: center;
+            flex: 1;
+            min-width: 150px;
+            max-width: 100%;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        .working-button { background-color: var(--working-bg); }
+        .working-button:hover { background-color: var(--working-hover); transform: scale(1.02); }
+
+        .error-button {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            border: 2px solid var(--error-border);
+        }
+
+        .error-button:hover {
+            background-color: var(--error-hover-bg);
+            transform: scale(1.02);
+        }
+
+        .section {
+            width: 100%;
+            margin-bottom: 2em;
+        }
+
+        .section-title {
+            color: var(--working-text);
+            font-size: 16px;
+            margin-bottom: 1em;
+            text-decoration: underline;
+            text-align: center;
+        }
+
+        .link-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1em;
+            width: 100%;
+        }
+
+        footer {
+            margin-top: 2em;
+            color: var(--working-text);
+            font-size: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="device">
+
+    <div class="lcd-display" id="display">My silly GitHub stuff</div>
+
+    <div class="button-group">
+        <a href="#" class="working-button">Misc</a>
+        <a href="#" class="working-button">Notes</a>
+        <a href="#" class="working-button">Configs</a>
+        <a href="#" class="working-button">Scripts</a>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Misc</div>
+        <div class="link-grid">
+            <a href="#" class="working-button">Odroid C4 (private router setup)</a>
+            <a href="#" class="working-button">RaspberryPI 4b (dual hotspot)</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Notes</div>
+        <div class="link-grid">
+            <a href="#" class="working-button">Ideas</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Configs</div>
+        <div class="link-grid">
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Scripts</div>
+        <div class="link-grid">
+        </div>
+    </div>
+
+    <footer>
+        <p>Do not treat it too seriously.</p>
+    </footer>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const linkGrids = document.querySelectorAll('.link-grid');
+        const linksPerRow = 3;
+
+        linkGrids.forEach(grid => {
+            const links = grid.querySelectorAll('.working-button');
+            const totalLinks = links.length;
+            const missingLinks = linksPerRow - (totalLinks % linksPerRow);
+
+            if (totalLinks !== 0 && missingLinks === linksPerRow) return;
+
+            for (let i = 0; i < missingLinks; i++) {
+                const emptyLink = document.createElement('a');
+                emptyLink.href = '#';
+                emptyLink.className = 'error-button';
+                emptyLink.textContent = 'ERR';
+                grid.appendChild(emptyLink);
+            }
+        });
+
+        const display = document.getElementById('display');
+
+        function setText(text, isError = false) {
+            display.innerHTML = isError
+                ? `<span style="color:#ff5050">${text}</span>`
+                : text;
+        }
+
+        function setScroll(text) {
+            const duration = 6;
+            display.innerHTML = `
+                <div class="scroll-container">
+                    <div class="scroll-content" style="animation-duration:${duration}s">
+                        ${text}
+                    </div>
+                </div>
+            `;
+        }
+
+        document.querySelectorAll('.working-button').forEach(btn => {
+            btn.addEventListener('mouseenter', () => setScroll(btn.getAttribute('href')));
+            btn.addEventListener('mouseleave', () => setText('My silly GitHub stuff'));
+        });
+
+        document.querySelectorAll('.error-button').forEach(btn => {
+            btn.addEventListener('mouseenter', () => setText('Error', true));
+            btn.addEventListener('mouseleave', () => setText('My silly GitHub stuff'));
+        });
+    });
+</script>
+
+</body>
+</html>
