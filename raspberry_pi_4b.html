@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Raspberry PI 4b</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="global.css">
+</head>
+<body>
+
+<h1>RaspberryPI 4b as dual hotspot</h1>
+
+<h2>Overview</h2>
+
+<p>This setup uses Raspberry Pi 4B as a dual hotspot device.</p>
+<p>Each hotspot is NATed to a different IPv4 address and has client isolation enabled.</p>
+<p>Configuration goals:</p>
+<ul>
+    <li>Provide 2 hotspots for multiple WiFi devices.</li>
+    <li>Hotspots must be secured with WPA2 password.</li>
+    <li>Provide client isolation in hotspots.</li>
+    <li>Hotspots must be NATted to 2 different IPv4 addresses.</li>
+</ul>
+
+<h2>Static IP connection</h2>
+
+<p>
+Creates a NetworkManager connection for the onboard Ethernet interface.
+</p>
+
+<pre>
+nmcli connection add con-name Static type ethernet
+nmcli connection modify Static connection.autoconnect-priority 999
+nmcli connection modify Static connection.interface-name eth0
+nmcli connection modify Static ipv4.method manual
+nmcli connection modify Static ipv4.addresses 192.168.1.254/24,192.168.1.253/24,192.168.1.252/24
+nmcli connection modify Static ipv4.gateway 192.168.1.1
+nmcli connection modify Static ipv4.dns 192.168.1.1
+nmcli connection modify Static ipv6.method disabled
+</pre>
+
+<h2>Hotspot connections</h2>
+
+<p>
+In order to create hotspot use script below:
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/RaspberryPI4B/SetupHotspots.sh"></pre>
+
+<h2>Firewall setup (nftables)</h2>
+
+<p>
+To make the device act as a router, IPv4 forwarding must be enabled:
+</p>
+
+<pre>
+net.ipv4.ip_forward=1
+</pre>
+
+<p>
+Apply changes:
+</p>
+
+<pre>
+sysctl --system
+</pre>
+
+<p>
+Path: /etc/nftables.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/RaspberryPI4B/nftables.conf"></pre>
+
+<p>
+(Description of rules can be expanded later if needed.)
+</p>
+
+<h2>Regulatory domain (WLAN Country)</h2>
+
+<p>
+To set wireless channels use raspi-config tool.
+Go to "5 Localization Options" -> "L4 WLAN Country Set legal wireless channels for your country" and select correct setting.
+</p>
+
+<h2>DNS for hotspot devices (unbound)</h2>
+
+<p>
+Path: /etc/unbound/unbound.conf.d/hotspot-dns.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/RaspberryPI4B/hotspot-dns.conf"></pre>
+
+<h2>DHCP for hotspot devices (kea-dhcp4-server)</h2>
+
+<p>
+Path: /etc/kea/kea-dhcp4.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/RaspberryPI4B/kea-dhcp4.conf"></pre>
+
+<h2>Finalize setup</h2>
+
+<p>
+To finalize setup run commands below:
+</p>
+
+<pre>
+systemctl enable kea-dhcp4-server unbound
+systemctl reboot
+</pre>
+
+<script src="load_pre.js"></script>
+</body>
+</html>

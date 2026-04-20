@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>C4</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="global.css">
+</head>
+<body>
+
+<h1>Odroid C4 as router</h1>
+<h2>Privacy-based setup</h2>
+
+<p>
+This page describes my Odroid C4 SBC used as a home router.
+The setup was tested in the following environment:
+</p>
+
+<ul>
+    <li><a href="https://wiki.odroid.com/odroid-c4/odroid-c4">Hardkernel Odroid C4 (4GiB RAM)</a></li>
+    <li><a href="https://www.hardkernel.com/shop/wifi-module-5bk/">Hardkernel 5BK WiFi USB NIC</a></li>
+    <li><a href="https://www.hardkernel.com/shop/12v-2a-power-supply-eu-plug/">Hardkernel power supply 12V/2A</a></li>
+    <li><a href="https://www.hardkernel.com/shop/odroid-c4-case-black/">Hardkernel ODROID-C4/C5 Case Black</a></li>
+    <li><a href="https://de.eu.odroid.in/ubuntu_24.04lts/C4_HC4/">Hardkernel Ubuntu minimal 24.04</a></li>
+    <li><a href="https://www.tp-link.com/us/home-networking/usb-converter/ue300/#specifications">2× TP-Link UE300 USB 3.0 NIC</a></li>
+    <li>Seagate Expansion 2TB HDD SRD0NF1</li>
+    <li>Generic MicroSD card</li>
+    <li>Generic USB hub (3× USB 2.0 + 1× USB 3.x)</li>
+</ul>
+
+<p>
+Configuration goals:
+</p>
+
+<ul>
+    <li>Provide Internet access for LAN (2 PCs + multiple WiFi devices).</li>
+    <li>Provide DHCP for LAN hosts.</li>
+    <li>Provide DNS and local DNS domain.</li>
+    <li>Use RPZ to block malicious or privacy-compromising domains.</li>
+    <li>Prevent DNS leaks to ISP or external resolvers.</li>
+    <li>Block incoming WAN traffic (except established/related).</li>
+    <li>Provide shared storage via SSH/SFTP/SCP.</li>
+</ul>
+
+<h2>IP addressing (netplan)</h2>
+
+<p>
+The file below defines interface configuration.
+The onboard NIC (WAN) is connected to ISP infrastructure.
+</p>
+
+<p>
+Options like <code>match</code>, <code>macaddress</code> and <code>set-name</code> are used to assign readable interface names.
+The <code>optional</code> flag prevents boot delay if a NIC is missing.
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/C4/00-main.yaml"></pre>
+
+<h2>Firewall setup (nftables)</h2>
+
+<p>
+To make the device act as a router, IPv4 forwarding must be enabled:
+</p>
+
+<pre>
+net.ipv4.ip_forward=1
+</pre>
+
+<p>
+Apply changes:
+</p>
+
+<pre>
+sysctl --system
+</pre>
+
+<p>
+Path: /etc/nftables.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/C4/nftables.conf"></pre>
+
+<p>
+(Description of rules can be expanded later if needed.)
+</p>
+
+<h2>DoT + RPZ (unbound)</h2>
+
+<p>
+First, download an RPZ blocklist.
+Example: HaGeZi RPZ:
+</p>
+
+<p>
+<a href="https://github.com/hagezi/dns-blocklists#ultimate">
+https://github.com/hagezi/dns-blocklists#ultimate
+</a>
+</p>
+
+<pre>
+mkdir -p /var/lib/unbound/rpz
+wget -O /var/lib/unbound/rpz/hagezi.rpz https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/rpz/ultimate.txt
+chown -R unbound:unbound /var/lib/unbound/rpz
+</pre>
+
+<p>
+Path: /etc/unbound/unbound.conf.d/main-net.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/C4/main-net.conf"></pre>
+
+<h2>DHCP + DNS (dnsmasq)</h2>
+
+<p>
+Path: /etc/dnsmasq.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/C4/dnsmasq.conf"></pre>
+
+<h2>WiFi (hostapd)</h2>
+
+<p>
+Path: /etc/hostapd/wlan1.conf
+</p>
+
+<pre data-src="https://raw.githubusercontent.com/rchars/AdminStuff/refs/heads/main/Misc/C4/wlan1.conf"></pre>
+
+<h2>Startup</h2>
+
+<p>
+Mount storage, enable and start services:
+</p>
+
+<pre>
+mount -a
+systemctl enable hostapd@wlan1 nftables dnsmasq unbound
+systemctl start hostapd@wlan1 nftables dnsmasq unbound
+</pre>
+
+<h2>Limitations</h2>
+
+<p>
+TP-Link USB NICs must be connected to USB 2.0 ports.
+Using USB 3.x ports may cause connection drops under load.
+</p>
+
+<p>
+Kernel logs show:
+</p>
+
+<pre>
+Tx status -71
+</pre>
+
+<p>
+Temporary fix:
+</p>
+
+<pre>
+rmmod r8153 && modprobe r8153
+</pre>
+
+<p>
+This is not a permanent solution.
+</p>
+
+<h2>Notes</h2>
+
+<p>
+Using USB 2.0 ports eliminates this issue completely.
+Bandwidth drops to ~250 Mb/s.
+</p>
+
+<script src="load_pre.js"></script>
+</body>
+</html>
